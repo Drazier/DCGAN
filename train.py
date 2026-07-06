@@ -8,8 +8,6 @@ import torch
 import torch.nn as nn
 from torch.optim import Adam
 from torch.utils.data import DataLoader
-from torchvision.utils import make_grid
-from torchvision.transforms.functional import to_pil_image
 from tqdm import tqdm
 
 from dcgan import Generator, Discriminator
@@ -24,39 +22,6 @@ DEVICE = torch.device(
 def load_config(config_path: str):
     with open(config_path, "r") as f:
         return yaml.safe_load(f)
-
-
-def save_samples(
-    generator,
-    train_cfg,
-    model_cfg,
-    sample_dir,
-    step,
-):
-    generator.eval()
-
-    with torch.inference_mode():
-
-        z = torch.randn(
-            train_cfg["num_samples"],
-            model_cfg["latent_dim"],
-            device=DEVICE,
-        )
-
-        fake_images = generator(z)
-
-        fake_images = (fake_images + 1) / 2
-
-        grid = make_grid(
-            fake_images,
-            nrow=train_cfg["num_grid_rows"],
-        )
-
-        image = to_pil_image(grid.cpu())
-
-        image.save(sample_dir / f"{step:06d}.png")
-
-    generator.train()
 
 
 def save_checkpoint(
@@ -139,9 +104,6 @@ def train(config_path):
     train_cfg = config["train_params"]
 
     output_dir = Path(".")
-    sample_dir = output_dir / "samples"
-
-    sample_dir.mkdir(parents=True, exist_ok=True)
 
     dataset = MnistDataset(
         split="train",
@@ -296,19 +258,6 @@ def train(config_path):
             d_losses.append(
                 d_loss.item()
             )
-
-            if (
-                global_step
-                % train_cfg["save_sample_steps"]
-                == 0
-            ):
-                save_samples(
-                    generator,
-                    train_cfg,
-                    model_cfg,
-                    sample_dir,
-                    global_step,
-                )
 
             global_step += 1
 
